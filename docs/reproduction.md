@@ -1,0 +1,39 @@
+# Reproducing REZE
+
+## Data and input format
+
+Obtain videos and annotations from their original benchmark distributors, observing their access terms. This repository includes neither model weights nor any benchmark videos or labels. Use the same split and video cut as the paper: Charades-STA test (3720 queries), ActivityNet Captions val_2 (17031), and QVHighlights test (1542).
+
+For the single-interval runners, supply a JSON array with one object per query. Each object has `id`, `video`, `query`, `duration`, `start_time`, and `end_time`. All times are seconds. The last two fields are evaluation labels, not text sent to the VLM. For QVHighlights use benchmark JSONL with `qid`, `vid`, `duration`, and `query`; use the benchmark evaluator for the corresponding split.
+
+## Batch inference
+
+Run from the repository root. Replace paths below with locations on your system.
+
+```bash
+python reproduction/backbones/qwen.py --dataset charades --model qwen25vl --mode bp --data_path data/charades_test.json --video_dir data/charades --output_dir outputs/charades
+python reproduction/backbones/internvl.py --dataset charades --model internvl3 --mode bp --data_path data/charades_test.json --video_dir data/charades --output_dir outputs/internvl3
+python -m reproduction.qvh --model qwen25vl --mode reze --data_path data/qvh_test.jsonl --video_dir data/qvh --out outputs/qvh.jsonl
+```
+
+In the single-interval runners `bp` is REZE; `zs` is Direct when supported. The native Qwen2 Direct implementation is in `qwen2_direct.py`. LLaVA-1.5 uses its own image-only path; do not substitute a video prompt. See each runner's `--help` for accepted settings. Use a separate output directory for each protocol and check the returned count against the split size before reporting metrics. For QVHighlights evaluation see the [official evaluator](https://github.com/jayleicn/moment_detr/tree/main/standalone_eval).
+
+## What the three outputs compute
+
+| Output | Readout |
+| --- | --- |
+| Single moment | Average overlapping clip scores on a 1-second grid. Smooth with a Gaussian of width max(1, grid length / 15), subtract the mean and return the contiguous interval with the largest sum. |
+| Multiple moments | Smooth with a fixed 3-second Gaussian, apply Otsu's threshold on that video's curve and collect consecutive bins above it. Rank intervals of at least two seconds by total score above the threshold. Keep up to ten. |
+| Highlights | Average the **unsmoothed** grid values in consecutive two-second bins. |
+
+To reproduce stored predictions, retain the original grid conventions: the single and highlight paths truncate fractional grid length; the multi-interval evaluation rounds it. The vLLM scorer requests the top 20 first-token log probabilities. If both answer tokens appear it normalises over Yes and No; if only Yes appears it uses its returned probability, otherwise zero. This fallback matters when matching the archived scores.
+
+## Checks and ablations
+
+```bash
+python -m unittest discover -s tests
+python reproduction/eval_single.py outputs/charades/charades_qwen25vl_bp_seg3.0.json --expected 3720
+python reproduction/ablations/sigma_sweep.py outputs/charades/charades_qwen25vl_bp_seg3.0.json --out outputs/sigma
+```
+
+The smoothing ablation consumes saved scores; it does not call a VLM. The compact readout was compared query by query with saved outputs: all 3720 Qwen3-VL-8B Charades intervals, all 1542 Qwen2.5-VL-7B QVHighlights ranked-window outputs, and all 1542 corresponding highlight vectors matched at the stored precision. This checks the decoder, not a fresh GPU end-to-end run or latency. Benchmark runners with pretrained checkpoints may require model-specific dependencies.
