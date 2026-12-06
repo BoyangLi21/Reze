@@ -18,6 +18,35 @@ python -m reproduction.qvh --model qwen25vl --mode reze --data_path data/qvh_tes
 
 In the single-interval runners `bp` is REZE; `zs` is Direct when supported. The native Qwen2 Direct implementation is in `qwen2_direct.py`. LLaVA-1.5 uses its own image-only path; do not substitute a video prompt. See each runner's `--help` for accepted settings. Use a separate output directory for each protocol and check the returned count against the split size before reporting metrics. For QVHighlights evaluation see the [official evaluator](https://github.com/jayleicn/moment_detr/tree/main/standalone_eval).
 
+## ActivityNet Captions with InternVL3-8B
+
+The camera-ready comparison uses all 17,031 queries from the paper's `val_2` evaluation. The 4,000-query rebuttal subset was chosen before inference: we sorted the query IDs, shuffled with seed 20261028 and took the first 4,000. Both methods use the same IDs. Grouping queries by video within each block of 2,000 only changes the processing order.
+
+From the repository root, point `ANN` to the ActivityNet Captions `val_2` annotations (video-keyed JSON, a list with `video_id`, or the flat format above). The runner uses the published [list of video IDs](../reproduction/splits/activitynet-val2-videos.txt) and checks the query IDs before loading the model. In flat files the query ID is the video ID, an underscore and the zero-based sentence index, e.g. `v_--6bJUbfpnQ_2`. Put the matching video files in `VIDEOS`, named by video ID.
+
+```bash
+python -m pip install -r requirements-gpu.txt
+ANN=data/activitynet/val_2.json
+VIDEOS=data/activitynet/videos
+OUT=outputs/activitynet-internvl3
+
+for ARM in direct reze; do
+  python -m reproduction.activitynet run --arm "$ARM" --split full \
+    --annotations "$ANN" --videos "$VIDEOS" --output "$OUT" || exit 1
+done
+```
+
+Direct takes up to 64 frames spaced across the whole video and receives the sampled frame times in seconds. REZE instead scores consecutive 3-second clips at 2 fps. Both use the same frozen InternVL3-8B checkpoint. The runner saves one prediction per query in `$OUT/{direct,reze}/predictions.jsonl`. An interrupted run resumes from the saved IDs; use a fresh output directory if you change the model, input videos or protocol.
+
+Score **both splits from the same predictions**, without a GPU:
+
+```bash
+python -m reproduction.activitynet report --split full   --annotations "$ANN" --output "$OUT"
+python -m reproduction.activitynet report --split subset --annotations "$ANN" --output "$OUT"
+```
+
+The report recomputes interval IoU against the annotations and stops if either method is missing a requested query. To reproduce only the rebuttal result, use `--split subset` for both inference runs and for the report. You can later run `--split full` in the same output directory to finish the remaining 13,031 queries per method.
+
 ## What the three outputs compute
 
 | Output | Readout |

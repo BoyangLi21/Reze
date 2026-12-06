@@ -42,6 +42,17 @@ The default takes up to six frames per 3-second clip at 2 fps. To reproduce QVHi
 | QVHighlights test | Qwen2.5-VL-7B | Multiple intervals | 40.32 MR mAP |
 | QVHighlights test | InternVL3-8B | Highlights | 44.18 HD mAP / 73.41 HIT@1 |
 
+### ActivityNet Captions: full split and earlier subset
+
+On the full `val_2` split used in the paper, REZE improves InternVL3-8B by **4.38 mIoU points** over direct timestamp generation. Both methods are evaluated on exactly the same queries.
+
+| InternVL3-8B evaluation | Queries | Videos | Direct mIoU | REZE mIoU |
+| --- | ---: | ---: | ---: | ---: |
+| Full `val_2` (camera-ready) | 17,031 | 4,885 | 32.66 | **37.04** |
+| Earlier rebuttal subset | 4,000 | 2,912 | 32.82 | **37.36** |
+
+The 4,000 queries are included in the 17,031, not a separate test set. [Reproduce both rows](docs/reproduction.md#activitynet-captions-with-internvl3-8b).
+
 ### What do the predictions look like?
 
 [![Three Charades-STA examples with Qwen2-VL-7B. Predicted and annotated intervals overlap for fixing a light and sneezing, but not for eating a sandwich.](docs/figures/charades-examples.png)](docs/figures/charades-examples.png)
