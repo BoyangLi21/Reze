@@ -4,6 +4,10 @@
 
 Instead of asking a VLM to guess two timestamps, REZE asks a simpler question: **is the queried event happening in this clip?** A frozen model scores consecutive clips. The same scores can be used to find one interval, return several occurrences, or rank highlights. There is no new scoring head to train.
 
+[![A frozen VLM scores each clip for “person drinking from a cup”. REZE reads the score curve and returns 9.2–19.4 seconds.](docs/figures/how-reze-works.png)](docs/figures/how-reze-works.png)
+
+For “person drinking from a cup”, the model never predicts a timestamp. REZE picks the stretch with the strongest sustained evidence: **9.2–19.4 s**, against the annotated **8.6–18.1 s**.
+
 ## Try it without a GPU
 
 From the repository root, install the CPU dependencies and decode the included example:
@@ -37,6 +41,12 @@ The default takes up to six frames per 3-second clip at 2 fps. To reproduce QVHi
 | Charades-STA | Qwen3-VL-8B | Single interval | 55.66 mIoU |
 | QVHighlights test | Qwen2.5-VL-7B | Multiple intervals | 40.32 MR mAP |
 | QVHighlights test | InternVL3-8B | Highlights | 44.18 HD mAP / 73.41 HIT@1 |
+
+### What do the predictions look like?
+
+[![Three Charades-STA examples with Qwen2-VL-7B. Predicted and annotated intervals overlap for fixing a light and sneezing, but not for eating a sandwich.](docs/figures/charades-examples.png)](docs/figures/charades-examples.png)
+
+Green marks the annotated interval; blue is REZE. With the same Qwen2-VL-7B backbone, the first two predictions closely match the annotations. In the last video, REZE puts “eating a sandwich” too late and misses the annotated interval entirely.
 
 ## Repository layout
 
