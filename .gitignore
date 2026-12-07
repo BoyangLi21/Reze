@@ -2,7 +2,13 @@ __pycache__/
 .venv/
 .env
 *.pyc
-data/
+data/*/videos/*
+!data/*/videos/.gitkeep
+data/activitynet/annotations/val_2.json
+data/qvhighlights/annotations/*
+!data/qvhighlights/annotations/.gitkeep
+moment_detr/
+reze_predictions/
 weights/
 outputs/
 .vscode/

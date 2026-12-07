@@ -1,6 +1,6 @@
 """Run REZE or the Direct baseline on Charades-STA with InternVL3.5.
 
-Use --mode bp to score clips or --mode zs to ask for timestamps.
+Use --mode reze to score clips or --mode direct to ask for timestamps.
 """
 
 import os, json, re, math, argparse, time
@@ -361,15 +361,16 @@ def run_zs(llm, tokenizer, all_data, args, save_path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=MODEL_ID)
-    parser.add_argument("--mode", required=True, choices=["bp", "zs"])
-    parser.add_argument("--data_path", default="../data/charades_test.json")
-    parser.add_argument("--video_dir", default="../data/charades")
-    parser.add_argument("--output_dir", default="./results_internvl")
+    parser.add_argument("--mode", required=True, choices=["reze", "direct", "bp", "zs"])
+    parser.add_argument("--data_path", default="data/charades/annotations/charades_test.json")
+    parser.add_argument("--video_dir", default="data/charades/videos")
+    parser.add_argument("--output_dir", default="outputs")
     parser.add_argument("--seg_len", type=float, default=3.0)
     parser.add_argument("--clip_fps", type=float, default=2.0)
     parser.add_argument("--zs_fps", type=float, default=2.0)
     parser.add_argument("--max_samples", type=int, default=None)
     args = parser.parse_args()
+    args.mode = {"reze": "bp", "direct": "zs"}.get(args.mode, args.mode)
 
     os.makedirs(args.output_dir, exist_ok=True)
     model_tag = os.path.basename(args.model.rstrip('/'))
@@ -382,7 +383,7 @@ def main():
     if args.mode == "bp":
         frames_per_seg = max(1, int(args.seg_len * args.clip_fps))
         save_path = os.path.join(args.output_dir,
-            f"{model_tag}_bp_seg{args.seg_len}.json")
+            f"charades_internvl35_reze_seg{args.seg_len}.json")
         print(f"{'='*70}")
         print(f"  InternVL3.5 Binary Probing")
         print(f"  seg={args.seg_len}s @{args.clip_fps}fps = {frames_per_seg} frames/seg")
@@ -401,7 +402,7 @@ def main():
 
     else:
         save_path = os.path.join(args.output_dir,
-            f"{model_tag}_zs_fps{args.zs_fps}.json")
+            f"charades_internvl35_direct_fps{args.zs_fps}.json")
         print(f"{'='*70}")
         print(f"  InternVL3.5 Zero-Shot VTG")
         print(f"  fps={args.zs_fps}")

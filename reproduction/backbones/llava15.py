@@ -279,9 +279,9 @@ def run_bp_llava(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data_path", default="../data/charades_test.json")
-    parser.add_argument("--video_dir", default="../data/charades")
-    parser.add_argument("--out", default="./results/charades_llava15_bp_seg3.0.json")
+    parser.add_argument("--data_path", default="data/charades/annotations/charades_test.json")
+    parser.add_argument("--video_dir", default="data/charades/videos")
+    parser.add_argument("--out", default="outputs/charades_llava15_reze_seg3.0.json")
     parser.add_argument("--max_samples", type=int, default=None)
     args = parser.parse_args()
     run_bp_llava(args)

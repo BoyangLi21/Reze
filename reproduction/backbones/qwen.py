@@ -50,12 +50,12 @@ MODELS = {
 
 DATASETS = {
     "anet": {
-        "default_data": "../data/anet_val2_test.json",
-        "default_video": "../data/anet_videos",
+        "default_data": "data/activitynet/annotations/anet_val2_test.json",
+        "default_video": "data/activitynet/videos",
     },
     "charades": {
-        "default_data": "../data/charades_test.json",
-        "default_video": "../data/charades",
+        "default_data": "data/charades/annotations/charades_test.json",
+        "default_video": "data/charades/videos",
     },
 }
 
@@ -622,17 +622,18 @@ def run_zs_hf(model_id, all_data, args, save_path, model_cfg):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, choices=list(MODELS.keys()))
-    parser.add_argument("--mode", required=True, choices=["zs", "bp"])
+    parser.add_argument("--mode", required=True, choices=["reze", "direct", "bp", "zs"])
     parser.add_argument("--dataset", required=True, choices=list(DATASETS.keys()))
     parser.add_argument("--data_path", default=None)
     parser.add_argument("--video_dir", default=None)
-    parser.add_argument("--output_dir", default="./results")
+    parser.add_argument("--output_dir", default="outputs")
     parser.add_argument("--seg_len", type=float, default=3.0)
     parser.add_argument("--clip_fps", type=float, default=2.0)
     parser.add_argument("--zs_fps", type=float, default=2.0)
     parser.add_argument("--max_pixels", type=int, default=360*640)
     parser.add_argument("--max_samples", type=int, default=None)
     args = parser.parse_args()
+    args.mode = {"reze": "bp", "direct": "zs"}.get(args.mode, args.mode)
 
     model_cfg = MODELS[args.model]
     model_id = model_cfg['model_id']
@@ -652,7 +653,7 @@ def main():
         all_data = all_data[:args.max_samples]
 
     save_path = os.path.join(args.output_dir,
-        f"{args.dataset}_{tag}_{args.mode}"
+        f"{args.dataset}_{tag}_{'reze' if args.mode == 'bp' else 'direct'}"
         f"{'_seg' + str(args.seg_len) if args.mode == 'bp' else '_fps' + str(args.zs_fps)}"
         f".json")
 

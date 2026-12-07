@@ -14,7 +14,6 @@ REVISION = "853e3a797a661694b1b8ece0cb72dc2b23e3dac9"
 VIDEO_IDS = Path(__file__).with_name("splits") / "activitynet-val2-videos.txt"
 SPLITS = {
     "full": (17031, "33b4a9c9910617ab70800abf9d4cd4d2a6f95f135b5f51b13f3dffe7af3b8460"),
-    "subset": (4000, "51134730f2dd89ee639589968ac7ad3d93e638a13fd3b59b3f2f834194070bfb"),
 }
 
 
@@ -39,12 +38,10 @@ def queries(path, split):
                              start_time=s, end_time=e))
     rows.sort(key=lambda r: r["id"])
     random.Random(SEED).shuffle(rows)
-    for name in ("full", split):
-        n, expected = SPLITS[name]
-        ids = sorted(r["id"] for r in (rows if name == "full" else rows[:n]))
-        if len(ids) != n or hashlib.sha256("\n".join(ids).encode()).hexdigest() != expected:
-            raise ValueError(f"Query IDs do not match the published {name} split")
-    n = SPLITS[split][0]
+    n, expected = SPLITS[split]
+    ids = sorted(r["id"] for r in rows)
+    if len(ids) != n or hashlib.sha256("\n".join(ids).encode()).hexdigest() != expected:
+        raise ValueError("Query IDs do not match the published val_2 split")
     return [r for i in range(0, n, 2000)
             for r in sorted(rows[i:min(i+2000, n)], key=lambda r: (r["video"], r["id"]))]
 

@@ -1,68 +1,111 @@
 # Reproducing REZE
 
-## Data and input format
-
-Obtain videos and annotations from their original benchmark distributors, observing their access terms. This repository includes neither model weights nor any benchmark videos or labels. Use the same split and video cut as the paper: Charades-STA test (3720 queries), ActivityNet Captions val_2 (17031), and QVHighlights test (1542).
-
-For the single-interval runners, supply a JSON array with one object per query. Each object has `id`, `video`, `query`, `duration`, `start_time`, and `end_time`. All times are seconds. The last two fields are evaluation labels, not text sent to the VLM. For QVHighlights use benchmark JSONL with `qid`, `vid`, `duration`, and `query`; use the benchmark evaluator for the corresponding split.
-
-## Batch inference
-
-Run from the repository root. Replace paths below with locations on your system.
+## Installation
 
 ```bash
-python reproduction/backbones/qwen.py --dataset charades --model qwen25vl --mode bp --data_path data/charades_test.json --video_dir data/charades --output_dir outputs/charades
-python reproduction/backbones/internvl.py --dataset charades --model internvl3 --mode bp --data_path data/charades_test.json --video_dir data/charades --output_dir outputs/internvl3
-python -m reproduction.qvh --model qwen25vl --mode reze --data_path data/qvh_test.jsonl --video_dir data/qvh --out outputs/qvh.jsonl
+git clone https://github.com/BoyangLi21/Reze && cd Reze
+pip install -r requirements.txt        # readouts and evaluation, CPU only
+pip install -r requirements-gpu.txt    # inference: vLLM 0.15.0, Transformers 4.57.6
 ```
 
-In the single-interval runners `bp` is REZE; `zs` is Direct when supported. The native Qwen2 Direct implementation is in `qwen2_direct.py`. LLaVA-1.5 uses its own image-only path; do not substitute a video prompt. See each runner's `--help` for accepted settings. Use a separate output directory for each protocol and check the returned count against the split size before reporting metrics. For QVHighlights evaluation see the [official evaluator](https://github.com/jayleicn/moment_detr/tree/main/standalone_eval).
+For GPU inference we used Python 3.10 and a 48 GB GPU. Weights are downloaded from Hugging Face on first use.
 
-## ActivityNet Captions with InternVL3-8B
+## Quick start
 
-The camera-ready comparison uses all 17,031 queries from the paper's `val_2` evaluation. The 4,000-query rebuttal subset was chosen before inference: we sorted the query IDs, shuffled with seed 20261028 and took the first 4,000. Both methods use the same IDs. Grouping queries by video within each block of 2,000 only changes the processing order.
-
-From the repository root, point `ANN` to the ActivityNet Captions `val_2` annotations (video-keyed JSON, a list with `video_id`, or the flat format above). The runner uses the published [list of video IDs](../reproduction/splits/activitynet-val2-videos.txt) and checks the query IDs before loading the model. In flat files the query ID is the video ID, an underscore and the zero-based sentence index, e.g. `v_--6bJUbfpnQ_2`. Put the matching video files in `VIDEOS`, named by video ID.
+No GPU is needed to see what the three readouts do:
 
 ```bash
-python -m pip install -r requirements-gpu.txt
-ANN=data/activitynet/val_2.json
-VIDEOS=data/activitynet/videos
-OUT=outputs/activitynet-internvl3
-
-for ARM in direct reze; do
-  python -m reproduction.activitynet run --arm "$ARM" --split full \
-    --annotations "$ANN" --videos "$VIDEOS" --output "$OUT" || exit 1
-done
+python -m reze examples/clip_scores.json --task single      # [6.0, 16.0]
+python -m reze examples/clip_scores.json --task multiple    # ranked [start, end, score]
+python -m reze examples/clip_scores.json --task highlight   # one score per 2 seconds
 ```
 
-Direct takes up to 64 frames spaced across the whole video and receives the sampled frame times in seconds. REZE instead scores consecutive 3-second clips at 2 fps. Both use the same frozen InternVL3-8B checkpoint. The runner saves one prediction per query in `$OUT/{direct,reze}/predictions.jsonl`. An interrupted run resumes from the saved IDs; use a fresh output directory if you change the model, input videos or protocol.
-
-Score **both splits from the same predictions**, without a GPU:
+Ground a query in your own video (GPU):
 
 ```bash
-python -m reproduction.activitynet report --split full   --annotations "$ANN" --output "$OUT"
-python -m reproduction.activitynet report --split subset --annotations "$ANN" --output "$OUT"
+python -m reze.score --video example.mp4 --query "The person opens the cupboard." --out scores.json
+python -m reze scores.json --task single
 ```
 
-The report recomputes interval IoU against the annotations and stops if either method is missing a requested query. To reproduce only the rebuttal result, use `--split subset` for both inference runs and for the report. You can later run `--split full` in the same output directory to finish the remaining 13,031 queries per method.
+## Data
 
-## What the three outputs compute
+See [data/README.md](../data/README.md) for the expected layout and download links. Run the commands below from the repository root.
 
-| Output | Readout |
+## Running the benchmarks
+
+Run every command from the repository root. With the data in place, no path arguments are needed. Use a separate output path when changing the model or sampling rate.
+
+### Charades-STA
+
+```bash
+# REZE with a Qwen backbone: qwen2vl, qwen25vl or qwen3vl              (about 4 hours)
+python reproduction/backbones/qwen.py --model qwen25vl --mode reze --dataset charades
+
+# Direct with the same backbone
+python reproduction/backbones/qwen.py --model qwen25vl --mode direct --dataset charades
+
+# Evaluate
+python reproduction/eval_single.py outputs/charades_qwen25vl_reze_seg3.0.json --expected 3720
+```
+
+| Backbone | Command |
 | --- | --- |
-| Single moment | Average overlapping clip scores on a 1-second grid. Smooth with a Gaussian of width max(1, grid length / 15), subtract the mean and return the contiguous interval with the largest sum. |
-| Multiple moments | Smooth with a fixed 3-second Gaussian, apply Otsu's threshold on that video's curve and collect consecutive bins above it. Rank intervals of at least two seconds by total score above the threshold. Keep up to ten. |
-| Highlights | Average the **unsmoothed** grid values in consecutive two-second bins. |
+| InternVL3-8B | `python reproduction/backbones/internvl.py --model internvl3 --mode reze --dataset charades` |
+| InternVL2.5-8B | `python reproduction/backbones/internvl.py --model internvl25 --mode reze --dataset charades` |
+| InternVL3.5-8B | `python reproduction/backbones/internvl35.py --mode reze` |
+| LLaVA-1.5-7B | `python reproduction/backbones/llava15.py` |
 
-To reproduce stored predictions, retain the original grid conventions: the single and highlight paths truncate fractional grid length; the multi-interval evaluation rounds it. The vLLM scorer requests the top 20 first-token log probabilities. If both answer tokens appear it normalises over Yes and No; if only Yes appears it uses its returned probability, otherwise zero. This fallback matters when matching the archived scores.
-
-## Checks and ablations
+### ActivityNet Captions
 
 ```bash
-python -m unittest discover -s tests
-python reproduction/eval_single.py outputs/charades/charades_qwen25vl_bp_seg3.0.json --expected 3720
-python reproduction/ablations/sigma_sweep.py outputs/charades/charades_qwen25vl_bp_seg3.0.json --out outputs/sigma
+python reproduction/backbones/qwen.py --model qwen25vl --mode reze --dataset anet
+python reproduction/eval_single.py outputs/anet_qwen25vl_reze_seg3.0.json --expected 17031
 ```
 
-The smoothing ablation consumes saved scores; it does not call a VLM. The compact readout was compared query by query with saved outputs: all 3720 Qwen3-VL-8B Charades intervals, all 1542 Qwen2.5-VL-7B QVHighlights ranked-window outputs, and all 1542 corresponding highlight vectors matched at the stored precision. This checks the decoder, not a fresh GPU end-to-end run or latency. Benchmark runners with pretrained checkpoints may require model-specific dependencies.
+For Qwen2-VL-7B Direct, use the frame-number runner at **2 fps** to match the table. Omitting `--fps 2` selects 1 fps. This flag changes the sampled input; the runner does not rescale its parsed numbers.
+
+```bash
+python reproduction/backbones/qwen2_direct.py --dataset anet --fps 2
+```
+
+InternVL3-8B has its own runner, which evaluates Direct and REZE on the same queries:
+
+```bash
+for ARM in direct reze; do
+  python -m reproduction.activitynet run --arm "$ARM" \
+    --annotations data/activitynet/annotations/anet_val2_test.json \
+    --videos data/activitynet/videos --output outputs/anet-internvl3
+done
+python -m reproduction.activitynet report \
+  --annotations data/activitynet/annotations/anet_val2_test.json --output outputs/anet-internvl3
+```
+
+### QVHighlights
+
+```bash
+# qwen25vl or qwen3vl                                                  (about 9 hours)
+python -m reproduction.qvh --model qwen25vl --mode reze --out outputs/qvh_qwen25vl_reze.jsonl
+
+# qwen2vl or internvl3
+python -m reproduction.qvh_other --model internvl3 --mode reze --out outputs/qvh_internvl3_reze.jsonl
+```
+
+One output file serves both tasks: `pred_relevant_windows` for moment retrieval and `pred_saliency_scores` for highlight detection. Score it with the official evaluator:
+
+```bash
+git clone https://github.com/jayleicn/moment_detr
+cd moment_detr
+python -m standalone_eval.eval --submission_path ../outputs/qvh_qwen25vl_reze.jsonl \
+  --gt_path ../data/qvhighlights/annotations/highlight_test_with_gt.jsonl \
+  --save_path ../outputs/qvh_qwen25vl_reze_metrics.json
+```
+
+## Check saved predictions
+
+```bash
+python reproduction/eval_single.py results/charades/charades_qwen25vl_reze_seg3.0.json --expected 3720
+python ablations/sigma_sweep.py results/charades/charades_qwen25vl_reze_seg3.0.json --out outputs/sigma
+python -m unittest discover -s tests
+```
+
+The first command should print 54.22 mIoU. See the [example outputs](../results/README.md) and [ablation guide](../ablations/README.md) for the other files.

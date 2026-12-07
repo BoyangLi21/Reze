@@ -23,12 +23,12 @@ MODELS = {
 
 DATASETS = {
     "charades": {
-        "data": "../data/charades_test.json",
-        "video": "../data/charades",
+        "data": "data/charades/annotations/charades_test.json",
+        "video": "data/charades/videos",
     },
     "anet": {
-        "data": "../data/anet_val2_test.json",
-        "video": "../data/anet_videos",
+        "data": "data/activitynet/annotations/anet_val2_test.json",
+        "video": "data/activitynet/videos",
     },
 }
 
@@ -58,13 +58,13 @@ def resolve_video(video_dir, video_field):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", required=True, choices=list(MODELS.keys()))
+    parser.add_argument("--model", default="qwen2vl", choices=list(MODELS.keys()))
     parser.add_argument("--dataset", default="charades", choices=list(DATASETS.keys()))
     parser.add_argument("--data_path", default=None)
     parser.add_argument("--video_path", default=None)
     parser.add_argument("--save_path", default=None)
     parser.add_argument("--fps", type=int, default=1,
-                        help="fps passed to qwen_vl_utils (original used 1)")
+                        help="frames per second passed to qwen_vl_utils")
     parser.add_argument("--max_samples", type=int, default=None)
     args = parser.parse_args()
 
@@ -76,7 +76,7 @@ def main():
         args.video_path = ds_cfg["video"]
     if args.save_path is None:
         args.save_path = (
-            f"./results/{args.dataset}_{args.model}_ori_fps{args.fps}.json"
+            f"outputs/{args.dataset}_{args.model}_direct_fps{args.fps}.json"
         )
     os.makedirs(os.path.dirname(args.save_path), exist_ok=True)
 

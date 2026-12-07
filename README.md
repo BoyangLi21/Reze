@@ -1,78 +1,82 @@
 # REZE: Recognition-Based Zero-Shot Extraction for Video Temporal Grounding
 
-**AAAI 2027** · Boyang Li, Chenhui Gou, Jianfei Cai · [Paper](https://arxiv.org/abs/2608.04480) · [Reproduction guide](docs/reproduction.md)
+**AAAI 2027** · Boyang Li, Chenhui Gou, Jianfei Cai · Monash University
 
-Instead of asking a VLM to guess two timestamps, REZE asks a simpler question: **is the queried event happening in this clip?** A frozen model scores consecutive clips. The same scores can be used to find one interval, return several occurrences, or rank highlights. There is no new scoring head to train.
+[Paper with appendix (arXiv)](https://arxiv.org/abs/2608.04480) · [Reproduction guide](docs/reproduction.md) · [Example predictions](results/README.md)
 
-[![A frozen VLM scores each clip for “person drinking from a cup”. REZE reads the score curve and returns 9.2–19.4 seconds.](docs/figures/how-reze-works.png)](docs/figures/how-reze-works.png)
+REZE grounds a text query in a video without training and without asking the model for timestamps. A frozen VLM answers one question for every short clip: *is the queried event happening here?* The Yes/No logits give a score per clip, and a simple readout outside the model turns the score curve into one interval, several intervals, or highlight scores.
 
-For “person drinking from a cup”, the model never predicts a timestamp. REZE picks the stretch with the strongest sustained evidence: **9.2–19.4 s**, against the annotated **8.6–18.1 s**.
+![How REZE works](docs/figures/how-reze-works.png)
 
-## Try it without a GPU
+## Results
 
-From the repository root, install the CPU dependencies and decode the included example:
+The REZE results below use 3-second clips at 2 fps. *Direct* asks the same backbone to generate the timestamps itself.
+
+**Charades-STA** (mIoU, 3,720 queries)
+
+| Backbone | Direct | REZE |
+| --- | ---: | ---: |
+| LLaVA-1.5-7B | n/a | 42.37 |
+| InternVL2.5-8B | 9.35 | 50.93 |
+| InternVL3-8B | 20.16 | 52.91 |
+| InternVL3.5-8B | 30.17 | 52.70 |
+| Qwen2-VL-7B | 6.48 | 51.49 |
+| Qwen2.5-VL-7B | 42.74 | 54.22 |
+| Qwen3-VL-8B | 53.30 | **55.66** |
+
+**QVHighlights test** (1,542 queries)
+
+| Backbone | MR mAP | HD mAP | HD HIT@1 |
+| --- | ---: | ---: | ---: |
+| Qwen2-VL-7B | 34.99 | 43.28 | 71.66 |
+| Qwen2.5-VL-7B | **40.32** | 42.21 | 69.58 |
+| Qwen3-VL-8B | 28.21 | 43.37 | 71.98 |
+| InternVL3-8B | 39.33 | **44.18** | **73.41** |
+
+**ActivityNet Captions val_2** (mIoU, 17,031 queries)
+
+| Backbone | Direct | REZE |
+| --- | ---: | ---: |
+| Qwen2-VL-7B | 12.83 | 35.74 |
+| Qwen2.5-VL-7B | 12.61 | 36.47 |
+| Qwen3-VL-8B | 36.76 | 35.43 |
+| InternVL3-8B | 32.66 | **37.04** |
+
+### What the predictions look like
+
+![Three Charades-STA examples with Qwen2-VL-7B](docs/figures/charades-examples.png)
+
+Green marks the annotated interval and blue the REZE prediction, both with Qwen2-VL-7B. The first two predictions closely match the annotations. In the last video, REZE places "eating a sandwich" too late and misses the annotated interval.
+
+## Try it
+
+The example runs on CPU. It returns the event interval in seconds.
 
 ```bash
-python -m pip install -r requirements.txt
-python -m reze examples/clip_scores.json --task single
-# [6.0, 16.0]  (start and end in seconds)
-python -m reze examples/clip_scores.json --task multiple
-python -m reze examples/clip_scores.json --task highlight
+pip install -r requirements.txt
+python -m reze examples/clip_scores.json --task single   # [6.0, 16.0]
 ```
 
-The example contains **synthetic scores**. To use real scores, supply the video duration in seconds, the time span of each clip, and its score. Multiple-interval output contains ranked `[start, end, score]` triples; highlight output contains one score per two seconds.
+To score your own video or run a benchmark, see the [reproduction guide](docs/reproduction.md). The [data guide](data/README.md) lists the files you need. We include [per-query predictions](results/README.md) so you can try the evaluation without downloading a model.
 
-## Locate an event in your own video
+## Additional comparisons
 
-On a Linux NVIDIA machine, install the GPU dependencies in a separate environment. This example uses Qwen2.5-VL-7B-Instruct; a local checkpoint directory can also be passed with `--model`.
+- [ZEAL on Charades-STA](ablations/zeal_comparison/README.md): with the same backbone and frames, REZE gets 51.65 mIoU and ZEAL adapted to queries gets 24.34.
+- [Highlight detection at similar cost](ablations/hd_matched_cost/README.md): when Direct scores each two-second clip, it gets 16.49 HD mAP at 15.20 s/query. Three-frame REZE gets 43.00 at 15.95 s/query.
 
-```bash
-python -m pip install -r requirements-gpu.txt
-python -m reze.score --video example.mp4 --query "The person opens the cupboard." --out outputs/cupboard.json
-python -m reze outputs/cupboard.json --task single
-```
-
-The default takes up to six frames per 3-second clip at 2 fps. To reproduce QVHighlights scoring, select `--prompt highlight` when collecting scores; then use `--task multiple` or `--task highlight` on that score file. Switching how the scores are read does not require another model pass.
-
-## Selected paper results
-
-| Benchmark | Model | Output | Result |
-| --- | --- | --- | ---: |
-| Charades-STA | Qwen3-VL-8B | Single interval | 55.66 mIoU |
-| QVHighlights test | Qwen2.5-VL-7B | Multiple intervals | 40.32 MR mAP |
-| QVHighlights test | InternVL3-8B | Highlights | 44.18 HD mAP / 73.41 HIT@1 |
-
-### ActivityNet Captions: full split and earlier subset
-
-On the full `val_2` split used in the paper, REZE improves InternVL3-8B by **4.38 mIoU points** over direct timestamp generation. Both methods are evaluated on exactly the same queries.
-
-| InternVL3-8B evaluation | Queries | Videos | Direct mIoU | REZE mIoU |
-| --- | ---: | ---: | ---: | ---: |
-| Full `val_2` (camera-ready) | 17,031 | 4,885 | 32.66 | **37.04** |
-| Earlier rebuttal subset | 4,000 | 2,912 | 32.82 | **37.36** |
-
-The 4,000 queries are included in the 17,031, not a separate test set. [Reproduce both rows](docs/reproduction.md#activitynet-captions-with-internvl3-8b).
-
-### What do the predictions look like?
-
-[![Three Charades-STA examples with Qwen2-VL-7B. Predicted and annotated intervals overlap for fixing a light and sneezing, but not for eating a sandwich.](docs/figures/charades-examples.png)](docs/figures/charades-examples.png)
-
-Green marks the annotated interval; blue is REZE. With the same Qwen2-VL-7B backbone, the first two predictions closely match the annotations. In the last video, REZE puts “eating a sandwich” too late and misses the annotated interval entirely.
-
-## Repository layout
-
-- `reze/` — clip scoring and the three temporal readouts.
-- `examples/` and `tests/` — a small input and CPU checks.
-- `reproduction/` — benchmark runners and backbone-specific implementations.
-- `reproduction/ablations/` — optional analyses, not required to use REZE.
+The [ablations](ablations/README.md) compare interval readouts and smoothing settings.
 
 ## Citation
 
 ```bibtex
-@article{li2026reze,
-  title={REZE: Recognition-Based Zero-Shot Extraction for Video Temporal Grounding},
-  author={Li, Boyang and Gou, Chenhui and Cai, Jianfei},
-  journal={arXiv preprint arXiv:2608.04480},
-  year={2026}
+@inproceedings{li2027reze,
+  title     = {REZE: Recognition-Based Zero-Shot Extraction for Video Temporal Grounding},
+  author    = {Li, Boyang and Gou, Chenhui and Cai, Jianfei},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
 }
 ```
+
+## Licence and acknowledgements
+
+The code is released under the MIT licence. The datasets and model weights keep their own licences. QVHighlights is evaluated with the official [Moment-DETR](https://github.com/jayleicn/moment_detr) evaluator.
