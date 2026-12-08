@@ -480,7 +480,7 @@ def run_zs_hf(model_id, all_data, args, save_path, model_cfg):
     from qwen_vl_utils import process_vision_info
 
     zs_prompt = get_zs_prompt(model_cfg)
-    print(f"  Loading {model_id} via HF (Qwen2-VL vLLM video_url is broken)...")
+    print(f"  Loading {model_id} with Transformers...")
     print(f"  Direct prompt format: {model_cfg.get('zs_prompt', 'seconds')}")
     model = Qwen2VLForConditionalGeneration.from_pretrained(
         model_id,

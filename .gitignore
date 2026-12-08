@@ -8,7 +8,6 @@ data/activitynet/annotations/val_2.json
 data/qvhighlights/annotations/*
 !data/qvhighlights/annotations/.gitkeep
 moment_detr/
-results/*/*_train_*.json
 weights/
 outputs/
 .vscode/
