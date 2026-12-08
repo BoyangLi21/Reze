@@ -85,6 +85,7 @@ python -m reproduction.activitynet report \
 ```bash
 # qwen25vl or qwen3vl                                                  (about 9 hours)
 python -m reproduction.qvh --model qwen25vl --mode reze --out outputs/qvh_qwen25vl_reze.jsonl
+python -m reproduction.qvh --model qwen25vl --mode direct --out outputs/qvh_qwen25vl_direct.jsonl
 
 # qwen2vl or internvl3
 python -m reproduction.qvh_other --model internvl3 --mode reze --out outputs/qvh_internvl3_reze.jsonl
@@ -104,8 +105,7 @@ python -m standalone_eval.eval --submission_path ../outputs/qvh_qwen25vl_reze.js
 
 ```bash
 python reproduction/eval_single.py results/charades/charades_qwen25vl_reze_seg3.0.json --expected 3720
-python ablations/sigma_sweep.py results/charades/charades_qwen25vl_reze_seg3.0.json --out outputs/sigma
 python -m unittest discover -s tests
 ```
 
-The first command should print 54.22 mIoU. See the [example outputs](../results/README.md) and [ablation guide](../ablations/README.md) for the other files.
+The first command should print 54.22 mIoU. The [example outputs](../results/README.md) include predictions from both Direct and REZE.

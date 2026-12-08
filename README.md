@@ -67,13 +67,6 @@ python reproduction/eval_single.py outputs/charades_qwen25vl_reze_seg3.0.json --
 
 The [reproduction guide](docs/reproduction.md) has the commands for the other backbones and benchmarks, and shows how to score your own video. The [data guide](data/README.md) lists the files you need. We include [per-query predictions](results/README.md) so you can try the evaluation without downloading a model.
 
-## Additional comparisons
-
-- [ZEAL on Charades-STA](ablations/zeal_comparison/README.md): with the same backbone and frames, REZE gets 51.65 mIoU and ZEAL adapted to free-form queries gets 24.34.
-- [Highlight detection at similar cost](ablations/hd_matched_cost/README.md): when Direct scores each two-second clip, it gets 16.49 HD mAP at 15.20 s/query. REZE at 1 fps gets 43.00 at 15.95 s/query.
-
-The [ablations](ablations/README.md) compare interval readouts and smoothing settings.
-
 ## Citation
 
 ```bibtex

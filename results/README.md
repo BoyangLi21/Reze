@@ -7,7 +7,6 @@ A few per-query outputs from the paper.
 | `charades/charades_qwen25vl_reze_seg3.0.json` | Charades-STA | Qwen2.5-VL-7B | REZE | 54.22 mIoU |
 | `charades/charades_internvl3_reze_seg3.0.json` | Charades-STA | InternVL3-8B | REZE | 52.91 mIoU |
 | `charades/charades_internvl3_direct_fps2.0.json` | Charades-STA | InternVL3-8B | Direct | 20.16 mIoU |
-| `charades/charades_train_qwen3vl_reze_seg3.0.json.gz` | Charades-STA training split | Qwen3-VL-8B | REZE | input of `ablations/compare_extractors.py` |
 | `qvhighlights/qvh_qwen25vl_reze.jsonl` | QVHighlights test | Qwen2.5-VL-7B | REZE | 40.32 MR mAP, 42.21 HD mAP |
 
 ```bash
