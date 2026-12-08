@@ -103,7 +103,7 @@ def extract_uniform_frames(vpath, n):
 def run_reze_dump(llm, tok_or_proc, style, has_thinking, by_video, args,
                   done, fout, yes_id, no_id):
     sp = SamplingParams(max_tokens=1, temperature=0.0, logprobs=20)
-    pbar = tqdm(total=sum(len(v) for v in by_video.values()), desc="REZE-dump")
+    pbar = tqdm(total=sum(len(v) for v in by_video.values()), desc="REZE")
     for vid, q_items in by_video.items():
         pending = [q for q in q_items if str(q["qid"]) not in done]
         if not pending:
@@ -250,7 +250,7 @@ def main():
     ap.add_argument("--reze_fps", type=float, default=SAMPLE_FPS,
                     help="REZE frames per second within each clip (keep seg_len*reze_fps frames/clip constant)")
     ap.add_argument("--prompt_variant", default="strict", choices=list(PROMPT_VARIANTS),
-                    help="REZE verifier prompt variant (exp4 robustness check)")
+                    help="REZE prompt variant")
     args = ap.parse_args()
     SEG_LEN, SAMPLE_FPS = args.seg_len, args.reze_fps
     if PROMPT_VARIANTS.get(args.prompt_variant):
@@ -260,12 +260,13 @@ def main():
     model_id, style = cfg["model_id"], cfg["style"]
     has_thinking = cfg["has_thinking"]
     if args.mode == "direct" and style != "internvl":
-        raise SystemExit("Direct in eval_hd2 is for internvl3 only; "
-                         "Qwen Direct lives in eval_hd.py.")
+        raise SystemExit("Direct in this script supports internvl3 only. Use reproduction/qvh.py "
+                         "for Qwen2.5-VL and Qwen3-VL, and reproduction/qvh_qwen2_direct.py "
+                         "for Qwen2-VL.")
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
 
     print("=" * 88)
-    print(f"eval_hd2  mode={args.mode}  model={model_id}  style={style}")
+    print(f"qvh_other  mode={args.mode}  model={model_id}  style={style}")
     print(f"out={args.out}")
     print("=" * 88)
 

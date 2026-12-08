@@ -1,6 +1,6 @@
 # Ablations and additional comparisons
 
-The first three scripts read saved outputs and need no GPU.
+The three scripts read saved outputs and need no GPU.
 
 | Script | What it does | Paper |
 | --- | --- | --- |
@@ -10,12 +10,15 @@ The first three scripts read saved outputs and need no GPU.
 
 ```bash
 python ablations/sigma_sweep.py results/charades/charades_qwen25vl_reze_seg3.0.json --out outputs/sigma
-python ablations/compare_extractors.py reze_predictions/charades/charades_train_qwen3vl_reze_seg3.0.json
+python ablations/otsu_on_charades.py results/charades/charades_qwen25vl_reze_seg3.0.json
+
+gunzip -k results/charades/charades_train_qwen3vl_reze_seg3.0.json.gz
+python ablations/compare_extractors.py results/charades/charades_train_qwen3vl_reze_seg3.0.json
 ```
 
 | Folder | Comparison | Result |
 | --- | --- | --- |
 | `zeal_comparison/` | ZEAL adapted to free-form queries, Charades-STA, Qwen2.5-VL-7B, same frames at 1 fps | REZE 51.65 vs ZEAL 24.34 mIoU |
-| `hd_matched_cost/` | Direct with one score per two-second clip, QVHighlights, Qwen2.5-VL-7B | 16.49 HD mAP; REZE at 1 fps 43.00 |
+| `hd_matched_cost/` | Direct with one score per two-second clip, QVHighlights, Qwen2.5-VL-7B | Direct 16.49 vs REZE at 1 fps 43.00 HD mAP |
 
-Each folder has its own README with the command and the required external assets.
+Each folder has a README with the setting and the full results.

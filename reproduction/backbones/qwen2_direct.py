@@ -1,4 +1,4 @@
-"""Ask Qwen2-VL for frame numbers and convert them to seconds.
+"""Direct baseline for Qwen2-VL, which is asked for frame numbers.
 
 For REZE with the same backbone, use qwen.py instead.
 """
@@ -111,7 +111,7 @@ def main():
     processed_ids = {r["id"] for r in responses}
 
     pending = [v for v in video_list if v["id"] not in processed_ids]
-    pbar = tqdm(pending, desc=f"ZS-ori-{args.model}")
+    pbar = tqdm(pending, desc=f"Direct-{args.model}")
     debug_printed = False
 
     for item in pbar:

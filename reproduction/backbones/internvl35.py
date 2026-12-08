@@ -187,7 +187,7 @@ def run_bp(llm, tokenizer, all_data, args, save_path):
     for item in pending:
         video_groups[item['video']].append(item)
 
-    pbar = tqdm(list(video_groups.items()), desc="BP-InternVL")
+    pbar = tqdm(list(video_groups.items()), desc="REZE-InternVL3.5")
     for vi, (video_file, items) in enumerate(pbar):
         vpath = resolve_video(args.video_dir, video_file)
         if vpath is None:
@@ -296,7 +296,7 @@ def run_zs(llm, tokenizer, all_data, args, save_path):
     for item in pending:
         video_groups[item['video']].append(item)
 
-    pbar = tqdm(list(video_groups.items()), desc="ZS-InternVL")
+    pbar = tqdm(list(video_groups.items()), desc="Direct-InternVL3.5")
     for vi, (video_file, items) in enumerate(pbar):
         vpath = resolve_video(args.video_dir, video_file)
         if vpath is None:
@@ -331,7 +331,7 @@ def run_zs(llm, tokenizer, all_data, args, save_path):
                 response = outputs[0].outputs[0].text.strip()
             except Exception as e:
                 response = f"ERROR: {e}"
-                print(f"  ZS Error {item['id']}: {e}")
+                print(f"  Direct error {item['id']}: {e}")
 
             ps, pe = extract_timestamps(response, dur)
             iou_val = compute_iou(ps, pe, gt_s, gt_e)
@@ -361,7 +361,7 @@ def run_zs(llm, tokenizer, all_data, args, save_path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=MODEL_ID)
-    parser.add_argument("--mode", required=True, choices=["reze", "direct", "bp", "zs"])
+    parser.add_argument("--mode", required=True, choices=["reze", "direct"])
     parser.add_argument("--data_path", default="data/charades/annotations/charades_test.json")
     parser.add_argument("--video_dir", default="data/charades/videos")
     parser.add_argument("--output_dir", default="outputs")
@@ -385,7 +385,7 @@ def main():
         save_path = os.path.join(args.output_dir,
             f"charades_internvl35_reze_seg{args.seg_len}.json")
         print(f"{'='*70}")
-        print(f"  InternVL3.5 Binary Probing")
+        print(f"  InternVL3.5 REZE")
         print(f"  seg={args.seg_len}s @{args.clip_fps}fps = {frames_per_seg} frames/seg")
         print(f"  Samples: {len(all_data)}")
         print(f"{'='*70}")
@@ -404,7 +404,7 @@ def main():
         save_path = os.path.join(args.output_dir,
             f"charades_internvl35_direct_fps{args.zs_fps}.json")
         print(f"{'='*70}")
-        print(f"  InternVL3.5 Zero-Shot VTG")
+        print(f"  InternVL3.5 Direct")
         print(f"  fps={args.zs_fps}")
         print(f"  Samples: {len(all_data)}")
         print(f"{'='*70}")
@@ -431,7 +431,7 @@ def main():
 
     ious = np.array([r['iou'] for r in results])
     print(f"\n{'='*60}")
-    print(f"  InternVL3.5-8B — {args.mode.upper()}")
+    print(f"  InternVL3.5-8B: {'REZE' if args.mode == 'bp' else 'Direct'}")
     if args.mode == "bp":
         print(f"  seg={args.seg_len}s @{args.clip_fps}fps")
     else:
@@ -459,14 +459,6 @@ def main():
         print(f"\n  Sample responses:")
         for r in results[:5]:
             print(f"    gt={r['gt']} pred={r['pred']} iou={r['iou']:.2f} resp='{r.get('response','')[:50]}'")
-
-    print(f"\n  Reference (Charades-STA):")
-    print(f"    {'Model':<20} {'ZS':>7} {'BP seg=3':>9}")
-    print(f"    {'Qwen2-VL-7B':<20} {'16.12':>7} {'51.41':>9}")
-    print(f"    {'Qwen2.5-VL-7B':<20} {'42.09':>7} {'54.27':>9}")
-    print(f"    {'Qwen3-VL-8B':<20} {'52.14':>7} {'55.63':>9}")
-    print(f"    {'Qwen3.5-9B':<20} {'59.53':>7} {'55.15':>9}")
-    print(f"    {'InternVL3.5-8B':<20} {'?':>7} {'?':>9}  ← this run")
 
     with open(save_path, 'w') as f:
         json.dump(results, f, indent=2)

@@ -6,7 +6,7 @@ data/charades/
 └── videos/                           add the videos here: 00607.mp4, 0A8CF.mp4, ...
 ```
 
-1. Download the videos from the [Charades page](https://prior.allenai.org/projects/charades) and unpack them.
+1. Download the original-size videos (`Charades_v1.zip`) from the [Charades page](https://prior.allenai.org/projects/charades) and unpack them.
 2. Move or link the `.mp4` files into `data/charades/videos/`. File names must stay as released, for example `00607.mp4`.
 3. Check: `ls data/charades/videos | wc -l` should print at least 1334 (the test videos; the full release has 9,848).
 

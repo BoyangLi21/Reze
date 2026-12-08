@@ -1,29 +1,20 @@
 # Highlight detection at similar cost
 
-Does REZE still win if Direct can give each clip a score instead of a yes or no? We kept Direct's full-video input and asked Qwen2.5-VL-7B to rate each two-second clip from 0 to 4 in one response. Its score is the expected rating over those five tokens. For REZE, sampling three frames per clip brings the visual token count close to Direct's.
+In the main table, Direct predicts intervals, which are converted into a binary mask. Here Direct also gives a score for every clip: Qwen2.5-VL-7B reads the full video and rates each two-second clip from 0 to 4 in one response. The clip score is the expected rating under the probabilities of these five tokens. REZE at 1 fps reads about as many visual tokens as Direct.
 
-All four rows come from the same run on the 1,542 QVHighlights test queries. Direct's interval baseline assigns 1 inside a predicted interval and 0 outside.
+All four rows come from the same run on the 1,542 QVHighlights test queries.
 
 | Setting | Visual tokens/query | Seconds/query | HD mAP | HIT@1 |
 | --- | ---: | ---: | ---: | ---: |
 | Direct, intervals | 31.2k | 11.52 | 24.27 | 33.59 |
 | Direct, continuous scores | 31.2k | 15.20 | 16.49 | 16.60 |
-| REZE, 3 frames/clip (1 fps) | 31.3k | 15.95 | 43.00 | 72.76 |
-| REZE, 6 frames/clip (2 fps) | 62.5k | 21.09 | 42.14 | 70.10 |
+| REZE, 1 fps | 31.3k | 15.95 | 43.00 | 72.76 |
+| REZE, 2 fps | 62.5k | 21.09 | 42.14 | 70.10 |
 
-The paper's main table uses its original predictions: 24.03 HD mAP for Direct and 42.21 for six-frame REZE. The main table does not use the timings above.
+Prompt for the continuous Direct scores, where `n` is the number of two-second clips:
 
-From the repository root, set `C` to the `controls` directory from the prediction archive. To score the saved predictions, install scikit-learn and put the labelled test file in [data/qvhighlights](../../data/qvhighlights/README.md).
-
-```bash
-C=reze_predictions/controls
-python ablations/hd_matched_cost/evaluate.py --root "$C" --run "$C/runs/qvh_full1542_v4"
-```
-
-To run inference on a GPU, set `MODEL` to a local Qwen2.5-VL-7B-Instruct checkpoint. Use a fresh output directory:
-
-```bash
-python ablations/hd_matched_cost/run.py --root "$C" --manifest "$C/manifests/qvh_full1542.jsonl" \
-  --checkpoint "$MODEL" --out outputs/qvh-controls
-python ablations/hd_matched_cost/evaluate.py --root "$C" --run outputs/qvh-controls
+```text
+This video is divided into {n} consecutive 2-second bins, ordered from earliest to latest. Bin i covers [2*i, 2*(i+1)) seconds, with i starting at 0.
+Query: {query}
+Rate the relevance of EACH bin to the COMPLETE query using 0=unrelated, 1=weak, 2=moderate, 3=good, 4=very good. Judge each bin at its own time position. Output ONLY one JSON array of exactly {n} single-digit ratings, in chronological order. Do not output bin indices, timestamps, or explanations.
 ```

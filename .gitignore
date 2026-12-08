@@ -8,7 +8,7 @@ data/activitynet/annotations/val_2.json
 data/qvhighlights/annotations/*
 !data/qvhighlights/annotations/.gitkeep
 moment_detr/
-reze_predictions/
+results/charades/charades_train_qwen3vl_reze_seg3.0.json
 weights/
 outputs/
 .vscode/

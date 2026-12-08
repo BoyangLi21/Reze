@@ -403,7 +403,7 @@ def run_zs_qwen(llm, all_data, args, save_path, model_cfg):
         video_groups[item['video']].append(item)
 
     n_parsed, n_failed = 0, 0
-    pbar = tqdm(list(video_groups.items()), desc=f"ZS-{model_cfg['tag']}")
+    pbar = tqdm(list(video_groups.items()), desc=f"Direct-{model_cfg['tag']}")
     for vi, (video_file, items) in enumerate(pbar):
         vpath = resolve_video(args.video_dir, video_file)
         if vpath is None:
@@ -468,7 +468,7 @@ def run_zs_internvl(llm, tokenizer, all_data, args, save_path, model_cfg):
         video_groups[item['video']].append(item)
 
     n_parsed, n_failed = 0, 0
-    pbar = tqdm(list(video_groups.items()), desc=f"ZS-{model_cfg['tag']}")
+    pbar = tqdm(list(video_groups.items()), desc=f"Direct-{model_cfg['tag']}")
     for vi, (video_file, items) in enumerate(pbar):
         vpath = resolve_video(args.video_dir, video_file)
         if vpath is None:
@@ -604,7 +604,7 @@ def _empty_zs_result(item, video_file, reason):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, choices=list(MODELS.keys()))
-    parser.add_argument("--mode", required=True, choices=["reze", "direct", "bp", "zs"])
+    parser.add_argument("--mode", required=True, choices=["reze", "direct"])
     parser.add_argument("--dataset", required=True, choices=list(DATASETS.keys()))
     parser.add_argument("--data_path", default=None)
     parser.add_argument("--video_dir", default=None)
@@ -649,7 +649,7 @@ def main():
 
     if args.mode == "bp":
         frames_per_seg = max(1, int(args.seg_len * args.clip_fps))
-        print(f"  BP: seg={args.seg_len}s @{args.clip_fps}fps = {frames_per_seg} frames/seg")
+        print(f"  REZE: seg={args.seg_len}s @{args.clip_fps}fps = {frames_per_seg} frames/seg")
 
         if family == "qwen":
             llm = LLM(
@@ -675,7 +675,7 @@ def main():
 
     else:
         zs_mode = model_cfg['zs_mode']
-        print(f"  ZS: mode={zs_mode}, @{args.zs_fps}fps")
+        print(f"  Direct: mode={zs_mode}, @{args.zs_fps}fps")
 
         if family == "qwen":
             llm = LLM(
@@ -719,7 +719,7 @@ def main():
     if args.mode == "zs":
         n_parsed = sum(1 for r in results if r.get('parsed', False))
         n_failed = sum(1 for r in results if not r.get('parsed', False))
-        print(f"\n  --- ZS Diagnostics ---")
+        print(f"\n  --- Direct diagnostics ---")
         print(f"  Parsed OK:     {n_parsed} ({100*n_parsed/len(results):.1f}%)")
         print(f"  Parse failed:  {n_failed} ({100*n_failed/len(results):.1f}%)")
         if n_parsed > 0:
@@ -744,7 +744,7 @@ def main():
                     gt_s_list.append(sc)
                 else:
                     ngt_s_list.append(sc)
-        print(f"\n  --- BP Diagnostics ---")
+        print(f"\n  --- REZE diagnostics ---")
         if gt_s_list:
             print(f"  GT scores:  mean={np.mean(gt_s_list):.3f}, >0.3: {100*np.mean([s>0.3 for s in gt_s_list]):.0f}%")
             print(f"  Non-GT:     mean={np.mean(ngt_s_list):.3f}, >0.3: {100*np.mean([s>0.3 for s in ngt_s_list]):.0f}%")

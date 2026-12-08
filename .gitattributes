@@ -1,3 +1,4 @@
 data/*/annotations/*.json -text -diff
 results/*/*.json -text -diff
 results/*/*.jsonl -text -diff
+results/*/*.gz binary

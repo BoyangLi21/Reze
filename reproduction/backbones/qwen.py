@@ -249,7 +249,7 @@ def run_bp(llm, tokenizer, processor, all_data, args, save_path, model_cfg):
 
     pbar = tqdm(
         range(0, len(video_list), BATCH_VIDEOS),
-        desc=f"BP-{model_cfg['tag']}",
+        desc=f"REZE-{model_cfg['tag']}",
         unit="batch",
     )
     for batch_start in pbar:
@@ -401,7 +401,7 @@ def run_zs_vllm(llm, all_data, args, save_path, model_cfg):
     n_parsed = 0
     n_failed = 0
 
-    pbar = tqdm(list(video_groups.items()), desc=f"ZS-{model_cfg['tag']}")
+    pbar = tqdm(list(video_groups.items()), desc=f"Direct-{model_cfg['tag']}")
     for vi, (video_file, items) in enumerate(pbar):
         vpath = resolve_video(args.video_dir, video_file)
         if vpath is None:
@@ -481,7 +481,7 @@ def run_zs_hf(model_id, all_data, args, save_path, model_cfg):
 
     zs_prompt = get_zs_prompt(model_cfg)
     print(f"  Loading {model_id} via HF (Qwen2-VL vLLM video_url is broken)...")
-    print(f"  ZS prompt format: {model_cfg.get('zs_prompt', 'seconds')}")
+    print(f"  Direct prompt format: {model_cfg.get('zs_prompt', 'seconds')}")
     model = Qwen2VLForConditionalGeneration.from_pretrained(
         model_id,
         torch_dtype=torch.bfloat16,
@@ -508,7 +508,7 @@ def run_zs_hf(model_id, all_data, args, save_path, model_cfg):
     n_parsed = 0
     n_failed = 0
 
-    pbar = tqdm(pending, desc=f"ZS-HF-{model_cfg['tag']}")
+    pbar = tqdm(pending, desc=f"Direct-HF-{model_cfg['tag']}")
     debug_printed = False
     for item in pbar:
         vpath = resolve_video(args.video_dir, item['video'])
@@ -622,7 +622,7 @@ def run_zs_hf(model_id, all_data, args, save_path, model_cfg):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, choices=list(MODELS.keys()))
-    parser.add_argument("--mode", required=True, choices=["reze", "direct", "bp", "zs"])
+    parser.add_argument("--mode", required=True, choices=["reze", "direct"])
     parser.add_argument("--dataset", required=True, choices=list(DATASETS.keys()))
     parser.add_argument("--data_path", default=None)
     parser.add_argument("--video_dir", default=None)
@@ -666,7 +666,7 @@ def main():
 
     if args.mode == "bp":
         frames_per_seg = max(1, int(args.seg_len * args.clip_fps))
-        print(f"  BP: seg={args.seg_len}s @{args.clip_fps}fps = {frames_per_seg} frames/seg")
+        print(f"  REZE: seg={args.seg_len}s @{args.clip_fps}fps = {frames_per_seg} frames/seg")
 
         llm = LLM(
             model=model_id,
@@ -682,12 +682,12 @@ def main():
 
     else:
         backend = model_cfg['zs_backend']
-        print(f"  ZS backend: {backend} @{args.zs_fps}fps")
+        print(f"  Direct backend: {backend} @{args.zs_fps}fps")
 
         if backend == "hf":
             results = run_zs_hf(model_id, all_data, args, save_path, model_cfg)
         else:
-            print(f"  ZS: video input @{args.zs_fps}fps, max_pixels={args.max_pixels}")
+            print(f"  Direct: video input @{args.zs_fps}fps, max_pixels={args.max_pixels}")
             llm = LLM(
                 model=model_id,
                 dtype="bfloat16",
@@ -720,7 +720,7 @@ def main():
     if args.mode == "zs":
         n_parsed = sum(1 for r in results if r.get('parsed', False))
         n_failed = sum(1 for r in results if not r.get('parsed', False))
-        print(f"\n  --- ZS Diagnostics ---")
+        print(f"\n  --- Direct diagnostics ---")
         print(f"  Parsed OK:     {n_parsed} ({100*n_parsed/len(results):.1f}%)")
         print(f"  Parse failed:  {n_failed} ({100*n_failed/len(results):.1f}%)")
 
@@ -748,7 +748,7 @@ def main():
                 else:
                     ngt_s_list.append(sc)
 
-        print(f"\n  --- BP Diagnostics ---")
+        print(f"\n  --- REZE diagnostics ---")
         if gt_s_list:
             print(f"  GT scores:  mean={np.mean(gt_s_list):.3f}, >0.3: {100*np.mean([s>0.3 for s in gt_s_list]):.0f}%")
             print(f"  Non-GT:     mean={np.mean(ngt_s_list):.3f}, >0.3: {100*np.mean([s>0.3 for s in ngt_s_list]):.0f}%")

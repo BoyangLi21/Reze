@@ -1,6 +1,5 @@
 """Reproduce the paired InternVL3-8B comparison on ActivityNet Captions val_2."""
 import argparse
-import hashlib
 import json
 import math
 import random
@@ -12,9 +11,8 @@ SEED = 20261028
 MODEL = "OpenGVLab/InternVL3-8B"
 REVISION = "853e3a797a661694b1b8ece0cb72dc2b23e3dac9"
 VIDEO_IDS = Path(__file__).with_name("splits") / "activitynet-val2-videos.txt"
-SPLITS = {
-    "full": (17031, "33b4a9c9910617ab70800abf9d4cd4d2a6f95f135b5f51b13f3dffe7af3b8460"),
-}
+VAL2_ANNOTATIONS = Path(__file__).resolve().parents[1] / "data/activitynet/annotations/anet_val2_test.json"
+SPLITS = {"full": 17031}
 
 
 def queries(path, split):
@@ -38,9 +36,10 @@ def queries(path, split):
                              start_time=s, end_time=e))
     rows.sort(key=lambda r: r["id"])
     random.Random(SEED).shuffle(rows)
-    n, expected = SPLITS[split]
+    n = SPLITS[split]
+    expected = sorted(r["id"] for r in json.loads(VAL2_ANNOTATIONS.read_text(encoding="utf-8")))
     ids = sorted(r["id"] for r in rows)
-    if len(ids) != n or hashlib.sha256("\n".join(ids).encode()).hexdigest() != expected:
+    if len(ids) != n or len(set(ids)) != n or ids != expected:
         raise ValueError("Query IDs do not match the published val_2 split")
     return [r for i in range(0, n, 2000)
             for r in sorted(rows[i:min(i+2000, n)], key=lambda r: (r["video"], r["id"]))]

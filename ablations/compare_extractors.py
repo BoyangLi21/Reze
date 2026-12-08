@@ -205,7 +205,7 @@ def evaluate_file(bp_path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("bp_files", nargs="+", help="BP result JSON files")
+    parser.add_argument("bp_files", nargs="+", metavar="files", help="REZE output JSON files")
     args = parser.parse_args()
 
     files = []

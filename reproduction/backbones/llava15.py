@@ -176,7 +176,7 @@ def run_bp_llava(args):
     pending = [item for item in all_data if item['id'] not in done_ids]
     print(f"  Pending: {len(pending)} queries\n")
 
-    pbar = tqdm(pending, desc="BP-llava15")
+    pbar = tqdm(pending, desc="REZE-llava15")
     for item in pbar:
         vpath = resolve_video(args.video_dir, item['video'])
         if vpath is None:
@@ -251,7 +251,7 @@ def run_bp_llava(args):
 
     ious = np.array([r['iou'] for r in results])
     print(f"\n{'='*60}")
-    print(f"  LLaVA-1.5-7B BP | Charades-STA")
+    print(f"  LLaVA-1.5-7B REZE | Charades-STA")
     print(f"  Samples: {len(results)}")
     print(f"{'='*60}")
     print(f"  mIoU:  {ious.mean()*100:.2f}")

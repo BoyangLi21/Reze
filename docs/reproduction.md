@@ -62,7 +62,7 @@ python reproduction/backbones/qwen.py --model qwen25vl --mode reze --dataset ane
 python reproduction/eval_single.py outputs/anet_qwen25vl_reze_seg3.0.json --expected 17031
 ```
 
-For Qwen2-VL-7B Direct, use the frame-number runner at **2 fps** to match the table. Omitting `--fps 2` selects 1 fps. This flag changes the sampled input; the runner does not rescale its parsed numbers.
+For Qwen2-VL-7B Direct, use the frame-number runner with `--fps 2`:
 
 ```bash
 python reproduction/backbones/qwen2_direct.py --dataset anet --fps 2
