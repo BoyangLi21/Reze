@@ -1,2 +1,8 @@
 numpy==2.2.6
 scipy==1.15.3
+vllm==0.15.0
+transformers==4.57.6
+opencv-python-headless>=4.8
+Pillow>=10
+qwen-vl-utils>=0.0.14
+tqdm>=4
