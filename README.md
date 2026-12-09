@@ -2,11 +2,22 @@
 
 **AAAI 2027** · Boyang Li, Chenhui Gou, Jianfei Cai · Monash University
 
-[Paper with appendix (arXiv)](https://arxiv.org/abs/2608.04480) · [Reproduction guide](docs/reproduction.md) · [Example predictions](results/README.md)
+[Paper and appendix](https://arxiv.org/abs/2608.04480) · [Data](eval/dataset/README.md) · [Reproduce the paper](eval/README.md) · [Predictions](results/README.md)
 
 REZE grounds a text query in a video without training and without asking the model for timestamps. A frozen VLM answers one question for every short clip: *is the queried event happening here?* The Yes/No logits give a score per clip, and a simple readout outside the model turns the score curve into one interval, several intervals, or highlight scores.
 
-![How REZE works](docs/figures/how-reze-works.png)
+![How REZE works](docs/how-reze-works.png)
+
+## Getting started
+
+We used Python 3.10 on Linux with an NVIDIA GPU. Install the dependencies, then follow the [data instructions](eval/dataset/README.md) for the benchmark you want to run.
+
+```bash
+pip install -r requirements.txt
+python eval/main.py --dataset charades --model qwen25vl --mode reze
+```
+
+Use `--mode direct` to run the timestamp baseline. The [evaluation guide](eval/README.md) lists the supported models, sampling settings and scoring commands. Model code is in [eval/model](eval/model); the [ablations](experiments/) are separate.
 
 ## Results
 
@@ -44,28 +55,9 @@ The REZE results below use 3-second clips at 2 fps. *Direct* asks the same backb
 
 ### What the predictions look like
 
-![Three Charades-STA examples with Qwen2-VL-7B](docs/figures/charades-examples.png)
+![Three Charades-STA examples with Qwen2-VL-7B](docs/charades-examples.png)
 
 Green marks the annotated interval and blue the REZE prediction, both with Qwen2-VL-7B. The first two predictions closely match the annotations. In the last video, REZE places "eating a sandwich" too late and misses the annotated interval.
-
-## Try it
-
-The example runs on CPU. It returns the event interval in seconds.
-
-```bash
-pip install -r requirements.txt
-python -m reze examples/clip_scores.json --task single   # [6.0, 16.0]
-```
-
-To run a benchmark, put the videos in `data/charades/videos/` and run:
-
-```bash
-pip install -r requirements-gpu.txt
-python reproduction/backbones/qwen.py --model qwen25vl --mode reze --dataset charades
-python reproduction/eval_single.py outputs/charades_qwen25vl_reze_seg3.0.json --expected 3720
-```
-
-The [reproduction guide](docs/reproduction.md) has the commands for the other backbones and benchmarks, and shows how to score your own video. The [data guide](data/README.md) lists the files you need. We include [per-query predictions](results/README.md) so you can try the evaluation without downloading a model.
 
 ## Citation
 

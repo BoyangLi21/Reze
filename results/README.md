@@ -10,7 +10,7 @@ A few per-query outputs from the paper.
 | `qvhighlights/qvh_qwen25vl_reze.jsonl` | QVHighlights test | Qwen2.5-VL-7B | REZE | 40.32 MR mAP, 42.21 HD mAP |
 
 ```bash
-python reproduction/eval_single.py results/charades/charades_qwen25vl_reze_seg3.0.json --expected 3720
+python eval/metrics.py results/charades/charades_qwen25vl_reze_seg3.0.json --expected 3720
 ```
 
 A REZE record stores the clip boundaries (`segments`), the clip scores (`scores`) and the predicted interval. A QVHighlights record stores `segs`, `seg_scores`, the ranked windows and the highlight scores.
